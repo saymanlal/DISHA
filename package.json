@@ -1,13 +1,12 @@
 {
-    "name": "disha-neural-dynamics",
-    "version": "1.0.0",
-    "description": "Neural network learns projectile motion dynamics",
+    "name": "disha-neural-dynamics-enhanced",
+    "version": "2.0.0",
+    "description": "Neural network learns projectile motion dynamics - Enhanced with comprehensive documentation and report generation",
     "scripts": {
-      "dev": "npx serve .",
-      "build": "echo 'No build step required'"
+        "dev": "npx serve .",
+        "build": "echo 'No build step required'"
     },
-    "dependencies": {},
     "devDependencies": {
-      "serve": "^14.2.0"
+        "serve": "^13.0.4"
     }
-  }
+}

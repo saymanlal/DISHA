@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Documentation — Disha</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="docs.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Disha</h1>
+            <p class="subtitle">Neural Dynamics Engine</p>
+            <nav class="header-nav">
+                <a href="index.html" class="nav-link">Dynamics</a>
+                <a href="network.html" class="nav-link">Network</a>
+                <a href="docs.html" class="nav-link active">Documentation</a>
+            </nav>
+        </header>
+
+        <main class="docs-layout">
+            <aside class="sidebar">
+                <h3>Documentation</h3>
+                <nav class="docs-nav">
+                    <a href="#overview" class="docs-nav-link active">Overview</a>
+                    <a href="#how-it-works" class="docs-nav-link">How It Works</a>
+                    <a href="#simple-guide" class="docs-nav-link">Simple Guide</a>
+                    <a href="#models" class="docs-nav-link">Trained Models</a>
+                    <a href="#export" class="docs-nav-link">Export Reports</a>
+                </nav>
+            </aside>
+
+            <section class="docs-content">
+                <div id="overview" class="doc-section">
+                    <h2>What is Disha?</h2>
+                    <p>Disha is a neural dynamics engine that demonstrates how artificial intelligence can learn physics. Instead of being programmed with physics equations, Disha's neural network learns the behavior of projectile motion by observing examples.</p>
+                    
+                    <div class="info-box">
+                        <h4>🎯 Key Concept</h4>
+                        <p>Traditional software uses equations: <code>y = v₀t - ½gt²</code></p>
+                        <p>Neural networks learn patterns from data without explicit equations.</p>
+                    </div>
+                </div>
+
+                <div id="how-it-works" class="doc-section">
+                    <h2>How Neural Networks Learn Physics</h2>
+                    
+                    <h3>1. The Architecture</h3>
+                    <div class="architecture-diagram">
+                        <div class="layer-box input">
+                            <span class="layer-title">Input Layer</span>
+                            <span class="layer-desc">4 neurons</span>
+                            <ul class="layer-list">
+                                <li>Time (t)</li>
+                                <li>Velocity (v)</li>
+                                <li>Angle (θ)</li>
+                                <li>Gravity (g)</li>
+                            </ul>
+                        </div>
+                        <div class="arrow">→</div>
+                        <div class="layer-box hidden">
+                            <span class="layer-title">Hidden Layer 1</span>
+                            <span class="layer-desc">32 neurons</span>
+                            <p class="layer-explain">Detects patterns and combinations</p>
+                        </div>
+                        <div class="arrow">→</div>
+                        <div class="layer-box hidden">
+                            <span class="layer-title">Hidden Layer 2</span>
+                            <span class="layer-desc">16 neurons</span>
+                            <p class="layer-explain">Refines predictions</p>
+                        </div>
+                        <div class="arrow">→</div>
+                        <div class="layer-box output">
+                            <span class="layer-title">Output Layer</span>
+                            <span class="layer-desc">2 neurons</span>
+                            <ul class="layer-list">
+                                <li>X position</li>
+                                <li>Y position</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <h3>2. What Are Weights?</h3>
+                    <p>Weights are numbers that control how strongly one neuron influences another. Think of them as the "knowledge" stored in the network.</p>
+                    <ul>
+                        <li><strong>Positive weights:</strong> Excitatory connections (strengthen signals)</li>
+                        <li><strong>Negative weights:</strong> Inhibitory connections (weaken signals)</li>
+                        <li><strong>Large weights:</strong> Important relationships</li>
+                        <li><strong>Small weights:</strong> Less important relationships</li>
+                    </ul>
+
+                    <h3>3. The Training Process</h3>
+                    <div class="process-steps">
+                        <div class="step">
+                            <div class="step-number">1</div>
+                            <div class="step-content">
+                                <h4>Generate Training Data</h4>
+                                <p>Create 2,000 examples with random inputs (velocity, angle, gravity, time) and calculate their correct outputs using physics equations.</p>
+                            </div>
+                        </div>
+                        <div class="step">
+                            <div class="step-number">2</div>
+                            <div class="step-content">
+                                <h4>Initialize Network</h4>
+                                <p>Start with random weights. The network knows nothing about physics yet.</p>
+                            </div>
+                        </div>
+                        <div class="step">
+                            <div class="step-number">3</div>
+                            <div class="step-content">
+                                <h4>Make Predictions</h4>
+                                <p>Feed an input through the network and get a prediction.</p>
+                            </div>
+                        </div>
+                        <div class="step">
+                            <div class="step-number">4</div>
+                            <div class="step-content">
+                                <h4>Calculate Error</h4>
+                                <p>Compare prediction to correct answer. Large error = bad prediction.</p>
+                                <code>Error = (Predicted - Actual)²</code>
+                            </div>
+                        </div>
+                        <div class="step">
+                            <div class="step-number">5</div>
+                            <div class="step-content">
+                                <h4>Adjust Weights</h4>
+                                <p>Use backpropagation to adjust weights slightly to reduce error.</p>
+                            </div>
+                        </div>
+                        <div class="step">
+                            <div class="step-number">6</div>
+                            <div class="step-content">
+                                <h4>Repeat</h4>
+                                <p>Repeat steps 3-5 for 100 epochs (complete passes through all data).</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <h3>4. What Happens During Training?</h3>
+                    <p>As training progresses:</p>
+                    <ul>
+                        <li><strong>Epoch 1-20:</strong> Large adjustments, loss drops rapidly</li>
+                        <li><strong>Epoch 20-60:</strong> Refinement, finding optimal patterns</li>
+                        <li><strong>Epoch 60-100:</strong> Fine-tuning, diminishing improvements</li>
+                    </ul>
+                    <p>The network discovers relationships like:</p>
+                    <ul>
+                        <li>Higher velocity → longer range</li>
+                        <li>45° angle → maximum range (when initial and final heights are equal)</li>
+                        <li>Gravity pulls down quadratically with time</li>
+                        <li>Horizontal motion is independent of vertical motion</li>
+                    </ul>
+                </div>
+
+                <div id="simple-guide" class="doc-section">
+                    <h2>Simple Explanation: How AI Learns</h2>
+                    
+                    <div class="simple-box">
+                        <h3>🎓 For Non-Technical Users</h3>
+                        
+                        <h4>Think of it like learning to catch a ball:</h4>
+                        <ol class="simple-list">
+                            <li><strong>At first, you miss:</strong> The neural network starts with random guesses.</li>
+                            <li><strong>You observe:</strong> The network sees many examples of throws and where balls land.</li>
+                            <li><strong>Your brain adjusts:</strong> The network adjusts its internal numbers (weights) to improve.</li>
+                            <li><strong>You get better:</strong> After enough practice, the network makes accurate predictions.</li>
+                        </ol>
+
+                        <h4>What makes this special?</h4>
+                        <p>Instead of telling the computer "use this equation," we show it examples and let it discover the patterns on its own. This is how modern AI learns everything from recognizing faces to playing chess.</p>
+
+                        <h4>The Magic of Hidden Layers</h4>
+                        <p>Hidden layers are like "thinking steps" between input and output:</p>
+                        <ul>
+                            <li><strong>First hidden layer:</strong> Combines basic inputs (like "fast speed + steep angle")</li>
+                            <li><strong>Second hidden layer:</strong> Combines these combinations into complex patterns</li>
+                            <li><strong>Output layer:</strong> Makes the final prediction</li>
+                        </ul>
+
+                        <h4>Why Does Loss Go Down?</h4>
+                        <p>"Loss" measures how wrong the network is. When training:</p>
+                        <ul>
+                            <li>High loss = predictions are way off</li>
+                            <li>Low loss = predictions are accurate</li>
+                            <li>The training process automatically finds ways to reduce loss</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div id="models" class="doc-section">
+                    <h2>Trained Models</h2>
+                    <div id="modelsList"></div>
+                </div>
+
+                <div id="export" class="doc-section">
+                    <h2>Export Reports</h2>
+                    <p>Generate professional documentation of your trained models.</p>
+                    
+                    <div class="export-options">
+                        <div class="export-card">
+                            <h3>📄 Technical Report</h3>
+                            <p>Detailed professional report with equations, metrics, and analysis suitable for academic or professional use.</p>
+                            <button id="exportTechnical" class="btn btn-primary">Generate Technical Report</button>
+                        </div>
+                        
+                        <div class="export-card">
+                            <h3>📘 Simple Summary</h3>
+                            <p>Easy-to-understand explanation without technical jargon, perfect for presentations or teaching.</p>
+                            <button id="exportSimple" class="btn btn-primary">Generate Simple Summary</button>
+                        </div>
+                        
+                        <div class="export-card">
+                            <h3>📊 Combined Report</h3>
+                            <p>Both technical and simple versions in one comprehensive document.</p>
+                            <button id="exportCombined" class="btn btn-primary">Generate Combined Report</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.11.0/dist/tf.min.js"></script>
+    <script src="docs.js"></script>
+</body>
+</html>

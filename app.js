@@ -1,499 +1,859 @@
-// ============================================================================
-// Disha — Neural Dynamics Engine
-// ============================================================================
+// Disha — Neural Dynamics Engine (Enhanced with Fixed Toggle & Better Training Viz)
 
 class NeuralDynamicsEngine {
     constructor() {
         this.model = null;
         this.isTrained = false;
         this.isTraining = false;
-        this.neuralModeOnly = false;
+        this.neuralMode = false;
         
-        // Physics parameters
+        this.time = 1.0;
         this.velocity = 25;
         this.angle = 45;
         this.gravity = 9.81;
         
-        // Training data stats for normalization
-        this.inputMean = null;
-        this.inputStd = null;
-        this.outputMean = null;
-        this.outputStd = null;
+        this.stats = null;
+        this.modelId = null;
         
-        // Animation
         this.animationTime = 0;
-        this.animationSpeed = 0.02;
-        this.isAnimating = true;
+        this.animationSpeed = 0.015;
+        this.trailPositions = [];
         
-        // Canvas contexts
+        // Cannon animation state
+        this.cannonRecoil = 0;
+        this.cannonSmoke = [];
+        
         this.canvas = document.getElementById('trajectoryCanvas');
         this.ctx = this.canvas.getContext('2d');
         this.lossCanvas = document.getElementById('lossCanvas');
         this.lossCtx = this.lossCanvas.getContext('2d');
+        this.neuralVizCanvas = document.getElementById('neuralVizCanvas');
+        this.neuralVizCtx = this.neuralVizCanvas.getContext('2d');
         
         this.lossHistory = [];
+        this.trainingVizPhase = 0;
+        this.trainingVizActive = false;
+        this.currentActivations = [];
+        this.trainingData = null; // Store training metadata
         
-        this.initializeUI();
+        this.init();
         this.setupCanvas();
+        this.loadModel();
         this.animate();
     }
     
-    initializeUI() {
-        // Sliders
-        document.getElementById('velocitySlider').addEventListener('input', (e) => {
+    init() {
+        document.getElementById('timeSlider').oninput = (e) => {
+            this.time = parseFloat(e.target.value);
+            document.getElementById('timeValue').textContent = `${this.time.toFixed(1)} s`;
+            this.resetAnim();
+        };
+        
+        document.getElementById('velocitySlider').oninput = (e) => {
             this.velocity = parseFloat(e.target.value);
-            document.getElementById('velocityValue').textContent = `${this.velocity.toFixed(1)} m/s`;
-            this.resetAnimation();
-        });
+            document.getElementById('velocityValue').textContent = `${this.velocity.toFixed(0)} m/s`;
+            this.resetAnim();
+        };
         
-        document.getElementById('angleSlider').addEventListener('input', (e) => {
+        document.getElementById('angleSlider').oninput = (e) => {
             this.angle = parseFloat(e.target.value);
-            document.getElementById('angleValue').textContent = `${this.angle.toFixed(1)}°`;
-            this.resetAnimation();
-        });
+            document.getElementById('angleValue').textContent = `${this.angle.toFixed(0)}°`;
+            this.resetAnim();
+        };
         
-        document.getElementById('gravitySlider').addEventListener('input', (e) => {
+        document.getElementById('gravitySlider').oninput = (e) => {
             this.gravity = parseFloat(e.target.value);
-            document.getElementById('gravityValue').textContent = `${this.gravity.toFixed(2)} m/s²`;
-            this.resetAnimation();
-        });
+            document.getElementById('gravityValue').textContent = `${this.gravity.toFixed(1)} m/s²`;
+            this.resetAnim();
+        };
         
-        // Mode toggle
-        document.getElementById('modeToggle').addEventListener('change', (e) => {
-            this.neuralModeOnly = e.target.checked;
-            document.getElementById('modeText').textContent = 
-                this.neuralModeOnly ? 'Neural Mode Only' : 'Physics Mode';
-            this.resetAnimation();
-        });
+        document.getElementById('modeToggle').onchange = (e) => {
+            this.neuralMode = e.target.checked;
+            document.getElementById('modeText').textContent = this.neuralMode ? 'Neural' : 'Physics';
+            this.resetAnim();
+        };
         
-        // Buttons
-        document.getElementById('trainButton').addEventListener('click', () => this.train());
-        document.getElementById('resetButton').addEventListener('click', () => this.reset());
+        document.getElementById('trainButton').onclick = () => this.train();
+        document.getElementById('resetButton').onclick = () => this.reset();
         
-        // Initial status
         this.updateStatus('untrained');
     }
     
     setupCanvas() {
-        const resizeCanvas = () => {
-            const rect = this.canvas.getBoundingClientRect();
-            this.canvas.width = rect.width * window.devicePixelRatio;
-            this.canvas.height = rect.height * window.devicePixelRatio;
-            this.ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+        const resize = () => {
+            let rect = this.canvas.getBoundingClientRect();
+            this.canvas.width = rect.width * devicePixelRatio;
+            this.canvas.height = rect.height * devicePixelRatio;
+            this.ctx.scale(devicePixelRatio, devicePixelRatio);
             
-            const lossRect = this.lossCanvas.getBoundingClientRect();
-            this.lossCanvas.width = lossRect.width * window.devicePixelRatio;
-            this.lossCanvas.height = lossRect.height * window.devicePixelRatio;
-            this.lossCtx.scale(window.devicePixelRatio, window.devicePixelRatio);
+            rect = this.lossCanvas.getBoundingClientRect();
+            this.lossCanvas.width = rect.width * devicePixelRatio;
+            this.lossCanvas.height = rect.height * devicePixelRatio;
+            this.lossCtx.scale(devicePixelRatio, devicePixelRatio);
+            
+            rect = this.neuralVizCanvas.getBoundingClientRect();
+            this.neuralVizCanvas.width = rect.width * devicePixelRatio;
+            this.neuralVizCanvas.height = rect.height * devicePixelRatio;
+            this.neuralVizCtx.scale(devicePixelRatio, devicePixelRatio);
         };
         
-        resizeCanvas();
-        window.addEventListener('resize', () => {
-            resizeCanvas();
-            this.drawLossGraph();
-        });
+        resize();
+        window.onresize = resize;
     }
     
-    // ========================================================================
-    // Physics equations - ONLY for ground truth and training data generation
-    // ========================================================================
-    
-    calculatePhysicsTrajectory(t, v0, angle, g) {
-        const rad = angle * Math.PI / 180;
-        const vx = v0 * Math.cos(rad);
-        const vy = v0 * Math.sin(rad);
-        
-        const x = vx * t;
-        const y = vy * t - 0.5 * g * t * t;
-        
-        return { x, y };
+    physics(t, v, a, g) {
+        const rad = a * Math.PI / 180;
+        return {
+            x: v * Math.cos(rad) * t,
+            y: v * Math.sin(rad) * t - 0.5 * g * t * t
+        };
     }
     
-    // ========================================================================
-    // Training data generation
-    // ========================================================================
-    
-    generateTrainingData() {
-        const samples = [];
-        const numSamples = 2000;
-        
-        // Sample ranges
-        const velocityRange = [10, 50];
-        const angleRange = [15, 75];
-        const gravityRange = [5, 15];
-        const timeRange = [0, 5];
-        
-        for (let i = 0; i < numSamples; i++) {
-            const v0 = velocityRange[0] + Math.random() * (velocityRange[1] - velocityRange[0]);
-            const angle = angleRange[0] + Math.random() * (angleRange[1] - angleRange[0]);
-            const g = gravityRange[0] + Math.random() * (gravityRange[1] - gravityRange[0]);
-            const t = timeRange[0] + Math.random() * (timeRange[1] - timeRange[0]);
+    generateData() {
+        const data = [];
+        for (let i = 0; i < 2000; i++) {
+            const v = 10 + Math.random() * 40;
+            const a = 15 + Math.random() * 60;
+            const g = 5 + Math.random() * 10;
+            const t = Math.random() * 5;
             
-            const pos = this.calculatePhysicsTrajectory(t, v0, angle, g);
-            
-            // Only include points above ground
-            if (pos.y >= 0) {
-                samples.push({
-                    input: [t, v0, angle, g],
-                    output: [pos.x, pos.y]
-                });
+            const p = this.physics(t, v, a, g);
+            if (p.y >= 0) {
+                data.push({ x: [t, v, a, g], y: [p.x, p.y] });
             }
         }
-        
-        return samples;
-    }
-    
-    // ========================================================================
-    // Neural network
-    // ========================================================================
-    
-    createModel() {
-        const model = tf.sequential({
-            layers: [
-                tf.layers.dense({ inputShape: [4], units: 32, activation: 'relu' }),
-                tf.layers.dense({ units: 16, activation: 'relu' }),
-                tf.layers.dense({ units: 2, activation: 'linear' })
-            ]
-        });
-        
-        model.compile({
-            optimizer: tf.train.adam(0.01),
-            loss: 'meanSquaredError',
-            metrics: ['mae']
-        });
-        
-        return model;
-    }
-    
-    normalizeData(data, mean, std) {
-        return tf.tidy(() => {
-            if (mean === null || std === null) {
-                mean = data.mean(0);
-                std = data.std(0).add(1e-7); // Prevent division by zero
-                return { normalized: data.sub(mean).div(std), mean, std };
-            } else {
-                return { normalized: data.sub(mean).div(std), mean, std };
-            }
-        });
+        return data;
     }
     
     async train() {
         if (this.isTraining) return;
         
         this.isTraining = true;
+        this.trainingVizActive = true;
         this.updateStatus('training');
         document.getElementById('trainButton').disabled = true;
-        document.getElementById('trainingSection').style.display = 'block';
+        document.getElementById('modeToggle').disabled = true;
+        document.getElementById('trainingSection').classList.add('active');
         this.lossHistory = [];
         
+        const startTime = Date.now();
+        
         try {
-            // Generate training data
-            const trainingData = this.generateTrainingData();
-            document.getElementById('sampleCount').textContent = trainingData.length;
+            const data = this.generateData();
+            document.getElementById('sampleCount').textContent = data.length;
             
-            // Prepare tensors
-            const inputs = tf.tensor2d(trainingData.map(s => s.input));
-            const outputs = tf.tensor2d(trainingData.map(s => s.output));
+            const xs = tf.tensor2d(data.map(d => d.x));
+            const ys = tf.tensor2d(data.map(d => d.y));
             
-            // Normalize
-            const { normalized: normalizedInputs, mean: inMean, std: inStd } = 
-                this.normalizeData(inputs, null, null);
-            const { normalized: normalizedOutputs, mean: outMean, std: outStd } = 
-                this.normalizeData(outputs, null, null);
+            const xMoments = tf.moments(xs, 0);
+            const yMoments = tf.moments(ys, 0);
             
-            this.inputMean = inMean;
-            this.inputStd = inStd;
-            this.outputMean = outMean;
-            this.outputStd = outStd;
+            const xMean = await xs.mean(0).array();
+            const xVariance = await xMoments.variance.array();
+            const xStd = xVariance.map(v => Math.sqrt(v + 1e-7));
             
-            // Create and train model
-            if (this.model) {
-                this.model.dispose();
-            }
-            this.model = this.createModel();
+            const yMean = await ys.mean(0).array();
+            const yVariance = await yMoments.variance.array();
+            const yStd = yVariance.map(v => Math.sqrt(v + 1e-7));
             
-            const epochs = 100;
-            const batchSize = 32;
+            xMoments.variance.dispose();
+            xMoments.mean.dispose();
+            yMoments.variance.dispose();
+            yMoments.mean.dispose();
             
-            await this.model.fit(normalizedInputs, normalizedOutputs, {
-                epochs,
-                batchSize,
+            this.stats = { xMean, xStd, yMean, yStd };
+            
+            const xNorm = xs.sub(xMean).div(xStd);
+            const yNorm = ys.sub(yMean).div(yStd);
+            
+            xs.dispose();
+            ys.dispose();
+            
+            if (this.model) this.model.dispose();
+            
+            this.model = tf.sequential({
+                layers: [
+                    tf.layers.dense({ inputShape: [4], units: 32, activation: 'relu' }),
+                    tf.layers.dense({ units: 16, activation: 'relu' }),
+                    tf.layers.dense({ units: 2 })
+                ]
+            });
+            
+            this.model.compile({
+                optimizer: tf.train.adam(0.01),
+                loss: 'meanSquaredError'
+            });
+            
+            const epochLosses = [];
+            
+            await this.model.fit(xNorm, yNorm, {
+                epochs: 100,
+                batchSize: 32,
                 shuffle: true,
                 validationSplit: 0.1,
+                verbose: 0,
                 callbacks: {
-                    onEpochEnd: (epoch, logs) => {
-                        const progress = ((epoch + 1) / epochs * 100).toFixed(0);
-                        document.getElementById('trainingProgress').textContent = `${progress}%`;
-                        document.getElementById('progressFill').style.width = `${progress}%`;
-                        
+                    onEpochEnd: async (epoch, logs) => {
+                        const pct = ((epoch + 1) * 100 / 100).toFixed(0);
+                        document.getElementById('trainingProgress').textContent = `${pct}%`;
+                        document.getElementById('progressFill').style.width = `${pct}%`;
+                        document.getElementById('epochCount').textContent = `${epoch + 1}/100`;
                         this.lossHistory.push(logs.loss);
-                        this.drawLossGraph();
+                        epochLosses.push({ epoch: epoch + 1, loss: logs.loss, valLoss: logs.val_loss });
+                        
+                        if ((epoch + 1) % 5 === 0) {
+                            await this.updateTrainingViz();
+                        }
+                        
+                        this.drawLoss();
                     }
                 }
             });
             
-            // Cleanup
-            inputs.dispose();
-            outputs.dispose();
-            normalizedInputs.dispose();
-            normalizedOutputs.dispose();
+            xNorm.dispose();
+            yNorm.dispose();
             
             this.isTrained = true;
+            this.trainingVizActive = false;
             this.updateStatus('trained');
             
             const finalLoss = this.lossHistory[this.lossHistory.length - 1];
             document.getElementById('finalLoss').textContent = finalLoss.toExponential(2);
             
-        } catch (error) {
-            console.error('Training failed:', error);
-            alert('Training failed. Check console for details.');
+            // Enable toggle now
+            document.getElementById('modeToggle').disabled = false;
+            
+            // Store training metadata
+            const trainingTime = ((Date.now() - startTime) / 1000).toFixed(2);
+            this.trainingData = {
+                timestamp: Date.now(),
+                samples: data.length,
+                epochs: 100,
+                finalLoss: finalLoss,
+                trainingTime: trainingTime,
+                architecture: '4→32→16→2',
+                optimizer: 'Adam (lr=0.01)',
+                lossFunction: 'Mean Squared Error',
+                epochLosses: epochLosses,
+                stats: this.stats
+            };
+            
+            await this.saveModel();
+            
+        } catch (err) {
+            console.error('Training error:', err);
+            alert('Training failed: ' + err.message);
             this.updateStatus('untrained');
+            document.getElementById('modeToggle').disabled = true;
         } finally {
             this.isTraining = false;
+            this.trainingVizActive = false;
             document.getElementById('trainButton').disabled = false;
         }
     }
     
-    // ========================================================================
-    // Neural prediction
-    // ========================================================================
+    async updateTrainingViz() {
+        if (!this.model) return;
+        
+        try {
+            const result = tf.tidy(() => {
+                const input = tf.tensor2d([[this.time, this.velocity, this.angle, this.gravity]]);
+                const norm = input.sub(this.stats.xMean).div(this.stats.xStd);
+                
+                const activations = [norm.arraySync()[0]];
+                
+                let curr = norm;
+                for (let i = 0; i < this.model.layers.length; i++) {
+                    curr = this.model.layers[i].apply(curr);
+                    activations.push(curr.arraySync()[0]);
+                }
+                
+                return activations;
+            });
+            
+            this.currentActivations = result;
+        } catch (err) {
+            console.error('Viz update error:', err);
+        }
+    }
     
-    predictWithNeural(t, v0, angle, g) {
-        if (!this.model || !this.isTrained) return null;
+    async saveModel() {
+        try {
+            const timestamp = Date.now();
+            this.modelId = `disha-model-${timestamp}`;
+            
+            await this.model.save(`localstorage://${this.modelId}`);
+            
+            const modelsList = JSON.parse(localStorage.getItem('disha-models-list') || '[]');
+            modelsList.push({
+                id: this.modelId,
+                timestamp,
+                stats: this.stats,
+                loss: this.lossHistory[this.lossHistory.length - 1],
+                samples: 2000,
+                trainingData: this.trainingData
+            });
+            localStorage.setItem('disha-models-list', JSON.stringify(modelsList));
+            
+            console.log('Model saved:', this.modelId);
+        } catch (err) {
+            console.error('Failed to save model:', err);
+        }
+    }
+    
+    async loadModel() {
+        try {
+            const modelsList = JSON.parse(localStorage.getItem('disha-models-list') || '[]');
+            if (modelsList.length > 0) {
+                const latest = modelsList[modelsList.length - 1];
+                this.model = await tf.loadLayersModel(`localstorage://${latest.id}`);
+                this.stats = latest.stats;
+                this.modelId = latest.id;
+                this.isTrained = true;
+                this.trainingData = latest.trainingData || null;
+                this.updateStatus('trained');
+                document.getElementById('modeToggle').disabled = false;
+                document.getElementById('finalLoss').textContent = latest.loss.toExponential(2);
+                document.getElementById('sampleCount').textContent = latest.samples;
+                console.log('Model loaded:', latest.id);
+            }
+        } catch (err) {
+            console.error('Failed to load model:', err);
+        }
+    }
+    
+    predict(t, v, a, g) {
+        if (!this.model || !this.isTrained || !this.stats) return null;
         
         return tf.tidy(() => {
-            const input = tf.tensor2d([[t, v0, angle, g]]);
-            const normalizedInput = input.sub(this.inputMean).div(this.inputStd);
-            const normalizedOutput = this.model.predict(normalizedInput);
-            const output = normalizedOutput.mul(this.outputStd).add(this.outputMean);
-            const [x, y] = output.dataSync();
+            const input = tf.tensor2d([[t, v, a, g]]);
+            const norm = input.sub(this.stats.xMean).div(this.stats.xStd);
+            const pred = this.model.predict(norm);
+            const denorm = pred.mul(this.stats.yStd).add(this.stats.yMean);
+            const [x, y] = denorm.dataSync();
             return { x, y };
         });
     }
     
-    // ========================================================================
-    // Visualization
-    // ========================================================================
-    
-    drawLossGraph() {
-        if (this.lossHistory.length === 0) return;
+    drawLoss() {
+        if (!this.lossHistory.length) return;
         
         const rect = this.lossCanvas.getBoundingClientRect();
-        const width = rect.width;
-        const height = rect.height;
+        const w = rect.width;
+        const h = rect.height;
         
-        this.lossCtx.clearRect(0, 0, width, height);
+        this.lossCtx.clearRect(0, 0, w, h);
+        this.lossCtx.fillStyle = '#0a0e1a';
+        this.lossCtx.fillRect(0, 0, w, h);
         
-        const maxLoss = Math.max(...this.lossHistory);
-        const minLoss = Math.min(...this.lossHistory);
-        const range = maxLoss - minLoss || 1;
+        const max = Math.max(...this.lossHistory);
+        const min = Math.min(...this.lossHistory);
+        const range = max - min || 1;
+        
+        const gradient = this.lossCtx.createLinearGradient(0, 0, 0, h);
+        gradient.addColorStop(0, 'rgba(59,130,246,0.4)');
+        gradient.addColorStop(1, 'rgba(59,130,246,0.05)');
+        
+        this.lossCtx.fillStyle = gradient;
+        this.lossCtx.beginPath();
+        this.lossCtx.moveTo(0, h);
+        
+        this.lossHistory.forEach((loss, i) => {
+            const x = (i / Math.max(this.lossHistory.length - 1, 1)) * w;
+            const y = h - ((loss - min) / range) * h * 0.85 - h * 0.075;
+            this.lossCtx.lineTo(x, y);
+        });
+        
+        this.lossCtx.lineTo(w, h);
+        this.lossCtx.closePath();
+        this.lossCtx.fill();
         
         this.lossCtx.strokeStyle = '#3b82f6';
-        this.lossCtx.lineWidth = 2;
+        this.lossCtx.lineWidth = 2.5;
+        this.lossCtx.shadowBlur = 8;
+        this.lossCtx.shadowColor = 'rgba(59,130,246,0.5)';
         this.lossCtx.beginPath();
         
         this.lossHistory.forEach((loss, i) => {
-            const x = (i / (this.lossHistory.length - 1)) * width;
-            const y = height - ((loss - minLoss) / range) * height * 0.9;
-            
-            if (i === 0) {
-                this.lossCtx.moveTo(x, y);
-            } else {
-                this.lossCtx.lineTo(x, y);
-            }
+            const x = (i / Math.max(this.lossHistory.length - 1, 1)) * w;
+            const y = h - ((loss - min) / range) * h * 0.85 - h * 0.075;
+            i === 0 ? this.lossCtx.moveTo(x, y) : this.lossCtx.lineTo(x, y);
         });
         
         this.lossCtx.stroke();
+        this.lossCtx.shadowBlur = 0;
+        
+        this.lossCtx.fillStyle = '#9ca3af';
+        this.lossCtx.font = '9px sans-serif';
+        this.lossCtx.textAlign = 'left';
+        this.lossCtx.fillText(`Loss: ${min.toExponential(2)}`, 5, h - 5);
+        this.lossCtx.textAlign = 'right';
+        this.lossCtx.fillText(`Epoch ${this.lossHistory.length}`, w - 5, h - 5);
     }
     
-    drawTrajectory() {
+    drawTrainingViz() {
+        const rect = this.neuralVizCanvas.getBoundingClientRect();
+        const w = rect.width;
+        const h = rect.height;
+        
+        this.neuralVizCtx.clearRect(0, 0, w, h);
+        
+        const bg = this.neuralVizCtx.createLinearGradient(0, 0, 0, h);
+        bg.addColorStop(0, '#0a0e1a');
+        bg.addColorStop(1, '#1a2033');
+        this.neuralVizCtx.fillStyle = bg;
+        this.neuralVizCtx.fillRect(0, 0, w, h);
+        
+        if (!this.trainingVizActive && this.currentActivations.length === 0) {
+            // Show informative text when not training
+            this.neuralVizCtx.fillStyle = '#9ca3af';
+            this.neuralVizCtx.font = '11px sans-serif';
+            this.neuralVizCtx.textAlign = 'center';
+            this.neuralVizCtx.fillText('Neural network visualization', w / 2, h / 2 - 10);
+            this.neuralVizCtx.font = '9px sans-serif';
+            this.neuralVizCtx.fillText('Click "Train New Model" to see live training', w / 2, h / 2 + 10);
+            return;
+        }
+        
+        const layers = [4, 32, 16, 2];
+        const colors = ['#3b82f6', '#a855f7', '#ec4899', '#10b981'];
+        
+        const spacing = w / (layers.length + 1);
+        const nodeRadius = 4;
+        
+        const positions = [];
+        for (let l = 0; l < layers.length; l++) {
+            const layerPos = [];
+            const n = layers[l];
+            const displayN = Math.min(n, l === 1 ? 10 : l === 2 ? 8 : n);
+            const x = spacing * (l + 1);
+            
+            const totalH = Math.min(h * 0.8, displayN * 14);
+            const space = totalH / (displayN + 1);
+            const startY = (h - totalH) / 2;
+            
+            for (let i = 0; i < displayN; i++) {
+                layerPos.push({ 
+                    x, 
+                    y: startY + space * (i + 1),
+                    index: Math.floor(i * n / displayN)
+                });
+            }
+            positions.push(layerPos);
+        }
+        
+        for (let l = 0; l < layers.length - 1; l++) {
+            const from = positions[l];
+            const to = positions[l + 1];
+            
+            const maxConn = 150;
+            const totalConn = from.length * to.length;
+            const step = Math.max(1, Math.ceil(totalConn / maxConn));
+            
+            let count = 0;
+            for (let i = 0; i < from.length; i++) {
+                for (let j = 0; j < to.length; j++) {
+                    if (count % step !== 0) {
+                        count++;
+                        continue;
+                    }
+                    count++;
+                    
+                    const phase = (this.trainingVizPhase + i * 10 + j * 5) % 100;
+                    const opacity = Math.sin(phase * Math.PI / 50) * 0.25 + 0.15;
+                    
+                    this.neuralVizCtx.strokeStyle = `rgba(59,130,246,${opacity})`;
+                    this.neuralVizCtx.lineWidth = 1;
+                    this.neuralVizCtx.setLineDash([2, 2]);
+                    this.neuralVizCtx.lineDashOffset = -this.trainingVizPhase * 0.5;
+                    this.neuralVizCtx.beginPath();
+                    this.neuralVizCtx.moveTo(from[i].x, from[i].y);
+                    this.neuralVizCtx.lineTo(to[j].x, to[j].y);
+                    this.neuralVizCtx.stroke();
+                }
+            }
+            this.neuralVizCtx.setLineDash([]);
+        }
+        
+        const acts = this.currentActivations.length > 0 ? this.currentActivations : null;
+        
+        for (let l = 0; l < layers.length; l++) {
+            const layerPos = positions[l];
+            
+            for (let n = 0; n < layerPos.length; n++) {
+                const { x, y, index } = layerPos[n];
+                
+                let activation = 0.5;
+                if (acts && acts[l]) {
+                    activation = Math.min(Math.abs(acts[l][index] || 0) / 3, 1);
+                } else {
+                    const phase = (this.trainingVizPhase + n * 15) % 100;
+                    activation = Math.sin(phase * Math.PI / 50) * 0.3 + 0.5;
+                }
+                
+                const pulse = activation * 0.5 + 0.5;
+                
+                if (activation > 0.3) {
+                    const glow = this.neuralVizCtx.createRadialGradient(x, y, 0, x, y, nodeRadius * 3);
+                    glow.addColorStop(0, `${colors[l]}${Math.floor(pulse * 180).toString(16).padStart(2, '0')}`);
+                    glow.addColorStop(1, 'rgba(0,0,0,0)');
+                    this.neuralVizCtx.fillStyle = glow;
+                    this.neuralVizCtx.beginPath();
+                    this.neuralVizCtx.arc(x, y, nodeRadius * 3, 0, Math.PI * 2);
+                    this.neuralVizCtx.fill();
+                }
+                
+                this.neuralVizCtx.fillStyle = colors[l];
+                this.neuralVizCtx.globalAlpha = pulse;
+                this.neuralVizCtx.beginPath();
+                this.neuralVizCtx.arc(x, y, nodeRadius * pulse, 0, Math.PI * 2);
+                this.neuralVizCtx.fill();
+                this.neuralVizCtx.globalAlpha = 1;
+                
+                this.neuralVizCtx.strokeStyle = colors[l];
+                this.neuralVizCtx.lineWidth = 1.5;
+                this.neuralVizCtx.beginPath();
+                this.neuralVizCtx.arc(x, y, nodeRadius, 0, Math.PI * 2);
+                this.neuralVizCtx.stroke();
+            }
+        }
+        
+        this.neuralVizCtx.fillStyle = '#9ca3af';
+        this.neuralVizCtx.font = '9px sans-serif';
+        this.neuralVizCtx.textAlign = 'center';
+        const labels = ['Input', 'Hidden 1', 'Hidden 2', 'Output'];
+        for (let l = 0; l < layers.length; l++) {
+            this.neuralVizCtx.fillText(labels[l], spacing * (l + 1), 12);
+        }
+        
+        if (this.trainingVizActive) {
+            const pulse = Math.sin(this.trainingVizPhase / 10) * 0.3 + 0.7;
+            this.neuralVizCtx.fillStyle = `rgba(59,130,246,${pulse})`;
+            this.neuralVizCtx.font = 'bold 10px sans-serif';
+            this.neuralVizCtx.fillText('TRAINING', w / 2, h - 10);
+        }
+        
+        this.trainingVizPhase += 2;
+    }
+    
+    draw() {
         const rect = this.canvas.getBoundingClientRect();
-        const width = rect.width;
-        const height = rect.height;
+        const w = rect.width;
+        const h = rect.height;
         
-        this.ctx.clearRect(0, 0, width, height);
+        this.ctx.clearRect(0, 0, w, h);
         
-        // Draw ground
-        this.ctx.strokeStyle = '#2d3748';
-        this.ctx.lineWidth = 2;
+        const sky = this.ctx.createLinearGradient(0, 0, 0, h * 0.8);
+        sky.addColorStop(0, '#0f172a');
+        sky.addColorStop(0.6, '#1e293b');
+        sky.addColorStop(1, '#334155');
+        this.ctx.fillStyle = sky;
+        this.ctx.fillRect(0, 0, w, h);
+        
+        this.ctx.fillStyle = 'rgba(255,255,255,0.4)';
+        for (let i = 0; i < 40; i++) {
+            const x = (i * 73) % w;
+            const y = (i * 97) % (h * 0.6);
+            const twinkle = Math.sin(this.animationTime * 3 + i) * 0.3 + 0.7;
+            this.ctx.globalAlpha = twinkle;
+            const size = (i % 3 === 0) ? 2 : 1;
+            this.ctx.fillRect(x, y, size, size);
+        }
+        this.ctx.globalAlpha = 1;
+        
+        const gy = h * 0.85;
+        const ground = this.ctx.createLinearGradient(0, gy, 0, h);
+        ground.addColorStop(0, '#475569');
+        ground.addColorStop(0.3, '#334155');
+        ground.addColorStop(1, '#1e293b');
+        this.ctx.fillStyle = ground;
+        this.ctx.fillRect(0, gy, w, h - gy);
+        
+        this.ctx.shadowBlur = 4;
+        this.ctx.shadowColor = 'rgba(0,0,0,0.5)';
+        this.ctx.strokeStyle = '#64748b';
+        this.ctx.lineWidth = 3;
         this.ctx.beginPath();
-        this.ctx.moveTo(0, height * 0.85);
-        this.ctx.lineTo(width, height * 0.85);
+        this.ctx.moveTo(0, gy);
+        this.ctx.lineTo(w, gy);
+        this.ctx.stroke();
+        this.ctx.shadowBlur = 0;
+        
+        this.ctx.strokeStyle = 'rgba(71,85,105,0.2)';
+        this.ctx.lineWidth = 1;
+        for (let i = 1; i < 12; i++) {
+            this.ctx.beginPath();
+            this.ctx.moveTo(w * i / 12, gy);
+            this.ctx.lineTo(w * i / 12, h);
+            this.ctx.stroke();
+        }
+        
+        const maxT = 2 * this.velocity * Math.sin(this.angle * Math.PI / 180) / this.gravity;
+        const maxR = this.velocity * Math.cos(this.angle * Math.PI / 180) * maxT;
+        const maxH = Math.pow(this.velocity * Math.sin(this.angle * Math.PI / 180), 2) / (2 * this.gravity);
+        
+        const scale = Math.min((w * 0.8) / maxR, (h * 0.65) / maxH);
+        const ox = w * 0.12;
+        const oy = gy;
+        
+        const toX = (x) => ox + x * scale;
+        const toY = (y) => oy - y * scale;
+        
+        const lx = toX(0);
+        const ly = toY(0);
+        
+        this.ctx.fillStyle = '#64748b';
+        this.ctx.fillRect(lx - 25, ly, 50, 8);
+        
+        this.ctx.fillStyle = '#475569';
+        this.ctx.beginPath();
+        this.ctx.arc(lx - 12, ly + 8, 6, 0, Math.PI * 2);
+        this.ctx.fill();
+        this.ctx.beginPath();
+        this.ctx.arc(lx + 12, ly + 8, 6, 0, Math.PI * 2);
+        this.ctx.fill();
+        
+        const rad = this.angle * Math.PI / 180;
+        const recoilOffset = this.cannonRecoil;
+        
+        this.ctx.strokeStyle = '#64748b';
+        this.ctx.lineWidth = 10;
+        this.ctx.lineCap = 'round';
+        this.ctx.shadowBlur = 6;
+        this.ctx.shadowColor = 'rgba(0,0,0,0.5)';
+        this.ctx.beginPath();
+        this.ctx.moveTo(lx - recoilOffset * Math.cos(rad), ly - recoilOffset * Math.sin(rad));
+        this.ctx.lineTo(lx + (35 - recoilOffset) * Math.cos(rad), ly - (35 - recoilOffset) * Math.sin(rad));
+        this.ctx.stroke();
+        this.ctx.shadowBlur = 0;
+        
+        this.ctx.fillStyle = '#475569';
+        this.ctx.beginPath();
+        this.ctx.arc(lx, ly, 14, 0, Math.PI * 2);
+        this.ctx.fill();
+        
+        this.ctx.strokeStyle = '#94a3b8';
+        this.ctx.lineWidth = 2;
         this.ctx.stroke();
         
-        // Calculate max range for scaling
-        const maxTime = 2 * this.velocity * Math.sin(this.angle * Math.PI / 180) / this.gravity;
-        const maxRange = this.velocity * Math.cos(this.angle * Math.PI / 180) * maxTime;
-        const maxHeight = (this.velocity * Math.sin(this.angle * Math.PI / 180)) ** 2 / (2 * this.gravity);
-        
-        const scaleX = (width * 0.9) / maxRange;
-        const scaleY = (height * 0.7) / maxHeight;
-        const scale = Math.min(scaleX, scaleY);
-        
-        const offsetX = width * 0.05;
-        const offsetY = height * 0.85;
-        
-        const toCanvasX = (x) => offsetX + x * scale;
-        const toCanvasY = (y) => offsetY - y * scale;
-        
-        const numPoints = 100;
-        const dt = maxTime / numPoints;
-        
-        // Draw physics ground truth (if in physics mode)
-        if (!this.neuralModeOnly) {
-            this.ctx.strokeStyle = '#3b82f6';
-            this.ctx.lineWidth = 3;
-            this.ctx.setLineDash([]);
-            this.ctx.beginPath();
+        this.cannonSmoke.forEach((smoke, i) => {
+            smoke.life -= 0.02;
+            smoke.x += smoke.vx;
+            smoke.y += smoke.vy;
+            smoke.radius += 0.3;
             
-            for (let i = 0; i <= numPoints; i++) {
-                const t = i * dt;
-                const pos = this.calculatePhysicsTrajectory(t, this.velocity, this.angle, this.gravity);
-                
-                if (pos.y < 0) break;
-                
-                const canvasX = toCanvasX(pos.x);
-                const canvasY = toCanvasY(pos.y);
-                
-                if (i === 0) {
-                    this.ctx.moveTo(canvasX, canvasY);
-                } else {
-                    this.ctx.lineTo(canvasX, canvasY);
-                }
+            if (smoke.life > 0) {
+                this.ctx.fillStyle = `rgba(200,200,200,${smoke.life * 0.4})`;
+                this.ctx.beginPath();
+                this.ctx.arc(smoke.x, smoke.y, smoke.radius, 0, Math.PI * 2);
+                this.ctx.fill();
             }
-            
-            this.ctx.stroke();
+        });
+        this.cannonSmoke = this.cannonSmoke.filter(s => s.life > 0);
+        
+        if (this.cannonRecoil > 0) {
+            this.cannonRecoil -= 0.5;
         }
         
-        // Draw neural prediction
-        if (this.isTrained) {
-            this.ctx.strokeStyle = '#10b981';
-            this.ctx.lineWidth = 3;
-            this.ctx.setLineDash(this.neuralModeOnly ? [] : [5, 5]);
+        const dt = maxT / 120;
+        
+        if (!this.neuralMode || !this.isTrained) {
+            this.ctx.strokeStyle = 'rgba(59,130,246,0.7)';
+            this.ctx.lineWidth = 2.5;
+            this.ctx.setLineDash([6, 3]);
+            this.ctx.shadowBlur = 6;
+            this.ctx.shadowColor = 'rgba(59,130,246,0.4)';
             this.ctx.beginPath();
             
-            let firstPoint = true;
-            for (let i = 0; i <= numPoints; i++) {
-                const t = i * dt;
-                const pos = this.predictWithNeural(t, this.velocity, this.angle, this.gravity);
-                
-                if (!pos || pos.y < 0) break;
-                
-                const canvasX = toCanvasX(pos.x);
-                const canvasY = toCanvasY(pos.y);
-                
-                if (firstPoint) {
-                    this.ctx.moveTo(canvasX, canvasY);
-                    firstPoint = false;
-                } else {
-                    this.ctx.lineTo(canvasX, canvasY);
-                }
+            for (let i = 0; i <= 120; i++) {
+                const p = this.physics(i * dt, this.velocity, this.angle, this.gravity);
+                if (p.y < 0) break;
+                i === 0 ? this.ctx.moveTo(toX(p.x), toY(p.y)) : this.ctx.lineTo(toX(p.x), toY(p.y));
             }
             
             this.ctx.stroke();
             this.ctx.setLineDash([]);
+            this.ctx.shadowBlur = 0;
         }
         
-        // Draw current position marker
-        const currentPos = this.neuralModeOnly && this.isTrained
-            ? this.predictWithNeural(this.animationTime, this.velocity, this.angle, this.gravity)
-            : this.calculatePhysicsTrajectory(this.animationTime, this.velocity, this.angle, this.gravity);
-        
-        if (currentPos && currentPos.y >= 0) {
-            const markerX = toCanvasX(currentPos.x);
-            const markerY = toCanvasY(currentPos.y);
+        if (this.isTrained && this.neuralMode) {
+            this.ctx.strokeStyle = 'rgba(16,185,129,0.15)';
+            this.ctx.lineWidth = 1;
+            this.ctx.setLineDash([2, 4]);
             
-            this.ctx.fillStyle = this.neuralModeOnly ? '#10b981' : '#3b82f6';
+            for (let i = 0; i <= 10; i++) {
+                const x = ox + (w - ox * 1.5) * i / 10;
+                this.ctx.beginPath();
+                this.ctx.moveTo(x, gy - h * 0.6);
+                this.ctx.lineTo(x, gy);
+                this.ctx.stroke();
+            }
+            
+            for (let i = 0; i <= 8; i++) {
+                const y = gy - h * 0.6 * i / 8;
+                this.ctx.beginPath();
+                this.ctx.moveTo(ox, y);
+                this.ctx.lineTo(w - ox * 0.5, y);
+                this.ctx.stroke();
+            }
+            this.ctx.setLineDash([]);
+            
+            this.ctx.strokeStyle = 'rgba(16,185,129,0.9)';
+            this.ctx.lineWidth = 3;
+            this.ctx.shadowBlur = 8;
+            this.ctx.shadowColor = 'rgba(16,185,129,0.5)';
             this.ctx.beginPath();
-            this.ctx.arc(markerX, markerY, 6, 0, Math.PI * 2);
+            
+            let first = true;
+            for (let i = 0; i <= 120; i++) {
+                const p = this.predict(i * dt, this.velocity, this.angle, this.gravity);
+                if (!p || p.y < 0) break;
+                first ? this.ctx.moveTo(toX(p.x), toY(p.y)) : this.ctx.lineTo(toX(p.x), toY(p.y));
+                first = false;
+            }
+            
+            this.ctx.stroke();
+            this.ctx.shadowBlur = 0;
+        }
+        
+        const curr = this.neuralMode && this.isTrained
+            ? this.predict(this.animationTime, this.velocity, this.angle, this.gravity)
+            : this.physics(this.animationTime, this.velocity, this.angle, this.gravity);
+        
+        if (curr && curr.y >= 0) {
+            this.trailPositions.push({ x: curr.x, y: curr.y, t: Date.now() });
+            const now = Date.now();
+            this.trailPositions = this.trailPositions.filter(p => now - p.t < 800);
+            
+            this.trailPositions.forEach((p, idx) => {
+                const age = now - p.t;
+                const op = 1 - age / 800;
+                const r = 4 * op;
+                
+                const col = this.neuralMode ? '16,185,129' : '59,130,246';
+                this.ctx.fillStyle = `rgba(${col},${op * 0.7})`;
+                this.ctx.shadowBlur = 4;
+                this.ctx.shadowColor = `rgba(${col},${op * 0.5})`;
+                this.ctx.beginPath();
+                this.ctx.arc(toX(p.x), toY(p.y), r, 0, Math.PI * 2);
+                this.ctx.fill();
+            });
+            this.ctx.shadowBlur = 0;
+            
+            const mx = toX(curr.x);
+            const my = toY(curr.y);
+            
+            const glow = this.ctx.createRadialGradient(mx, my, 0, mx, my, 18);
+            const gc = this.neuralMode ? '16,185,129' : '59,130,246';
+            glow.addColorStop(0, `rgba(${gc},0.9)`);
+            glow.addColorStop(0.4, `rgba(${gc},0.5)`);
+            glow.addColorStop(1, 'rgba(0,0,0,0)');
+            
+            this.ctx.fillStyle = glow;
+            this.ctx.beginPath();
+            this.ctx.arc(mx, my, 18, 0, Math.PI * 2);
             this.ctx.fill();
             
-            // Draw error visualization in physics mode
-            if (!this.neuralModeOnly && this.isTrained) {
-                const neuralPos = this.predictWithNeural(this.animationTime, this.velocity, this.angle, this.gravity);
-                if (neuralPos && neuralPos.y >= 0) {
-                    const neuralX = toCanvasX(neuralPos.x);
-                    const neuralY = toCanvasY(neuralPos.y);
-                    
-                    this.ctx.strokeStyle = '#ef4444';
-                    this.ctx.lineWidth = 1;
-                    this.ctx.setLineDash([2, 2]);
-                    this.ctx.beginPath();
-                    this.ctx.moveTo(markerX, markerY);
-                    this.ctx.lineTo(neuralX, neuralY);
-                    this.ctx.stroke();
-                    this.ctx.setLineDash([]);
-                }
-            }
+            const ballGrad = this.ctx.createRadialGradient(mx - 3, my - 3, 1, mx, my, 9);
+            ballGrad.addColorStop(0, this.neuralMode ? '#34d399' : '#60a5fa');
+            ballGrad.addColorStop(1, this.neuralMode ? '#059669' : '#1e40af');
+            this.ctx.fillStyle = ballGrad;
+            this.ctx.beginPath();
+            this.ctx.arc(mx, my, 9, 0, Math.PI * 2);
+            this.ctx.fill();
+            
+            this.ctx.fillStyle = 'rgba(255,255,255,0.6)';
+            this.ctx.beginPath();
+            this.ctx.arc(mx - 3, my - 3, 3, 0, Math.PI * 2);
+            this.ctx.fill();
         }
+        
+        this.ctx.fillStyle = this.neuralMode ? '#10b981' : '#3b82f6';
+        this.ctx.font = 'bold 11px sans-serif';
+        this.ctx.textAlign = 'right';
+        this.ctx.fillText(this.neuralMode ? 'NEURAL MODE' : 'PHYSICS MODE', w - 10, 20);
     }
     
     animate() {
-        if (this.isAnimating) {
-            this.drawTrajectory();
+        this.draw();
+        this.drawTrainingViz();
+        
+        const maxT = 2 * this.velocity * Math.sin(this.angle * Math.PI / 180) / this.gravity;
+        this.animationTime += this.animationSpeed;
+        
+        if (this.animationTime > maxT) {
+            this.animationTime = 0;
+            this.trailPositions = [];
             
-            const maxTime = 2 * this.velocity * Math.sin(this.angle * Math.PI / 180) / this.gravity;
-            this.animationTime += this.animationSpeed;
+            this.cannonRecoil = 8;
+            const lx = 60;
+            const ly = this.canvas.getBoundingClientRect().height * 0.85;
+            const rad = this.angle * Math.PI / 180;
             
-            if (this.animationTime > maxTime) {
-                this.animationTime = 0;
+            for (let i = 0; i < 6; i++) {
+                this.cannonSmoke.push({
+                    x: lx + 30 * Math.cos(rad),
+                    y: ly - 30 * Math.sin(rad),
+                    vx: Math.cos(rad) * 2 + (Math.random() - 0.5),
+                    vy: -Math.sin(rad) * 2 - Math.random(),
+                    radius: 3 + Math.random() * 3,
+                    life: 1
+                });
             }
         }
         
         requestAnimationFrame(() => this.animate());
     }
     
-    resetAnimation() {
+    resetAnim() {
         this.animationTime = 0;
+        this.trailPositions = [];
+        this.cannonSmoke = [];
     }
     
-    updateStatus(status) {
-        const statusDot = document.getElementById('statusDot');
-        const statusText = document.getElementById('statusText');
+    updateStatus(s) {
+        const dot = document.getElementById('statusDot');
+        const txt = document.getElementById('statusText');
         
-        statusDot.className = 'status-dot';
+        dot.className = 'status-dot';
         
-        if (status === 'trained') {
-            statusDot.classList.add('trained');
-            statusText.textContent = 'Trained';
-        } else if (status === 'training') {
-            statusDot.classList.add('training');
-            statusText.textContent = 'Training...';
+        if (s === 'trained') {
+            dot.classList.add('trained');
+            txt.textContent = 'Trained';
+        } else if (s === 'training') {
+            dot.classList.add('training');
+            txt.textContent = 'Training...';
         } else {
-            statusText.textContent = 'Untrained';
+            txt.textContent = 'Untrained';
         }
     }
     
     reset() {
-        if (this.model) {
-            this.model.dispose();
-            this.model = null;
-        }
-        
-        if (this.inputMean) this.inputMean.dispose();
-        if (this.inputStd) this.inputStd.dispose();
-        if (this.outputMean) this.outputMean.dispose();
-        if (this.outputStd) this.outputStd.dispose();
-        
-        this.inputMean = null;
-        this.inputStd = null;
-        this.outputMean = null;
-        this.outputStd = null;
-        
+        if (this.model) this.model.dispose();
+        this.model = null;
+        this.stats = null;
+        this.modelId = null;
         this.isTrained = false;
+        this.neuralMode = false;
         this.lossHistory = [];
+        this.trainingVizActive = false;
+        this.currentActivations = [];
+        this.trainingData = null;
         this.updateStatus('untrained');
         
-        document.getElementById('trainingSection').style.display = 'none';
+        document.getElementById('modeToggle').checked = false;
+        document.getElementById('modeToggle').disabled = true;
+        document.getElementById('modeText').textContent = 'Physics';
+        document.getElementById('trainingSection').classList.remove('active');
         document.getElementById('finalLoss').textContent = '—';
         document.getElementById('sampleCount').textContent = '0';
+        document.getElementById('epochCount').textContent = '—';
         
-        this.resetAnimation();
+        this.resetAnim();
     }
 }
 
-// Initialize app
 let engine;
-window.addEventListener('DOMContentLoaded', () => {
+window.addEventListener('DOMContentLoaded', async () => {
     engine = new NeuralDynamicsEngine();
 });

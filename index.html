@@ -11,6 +11,11 @@
         <header>
             <h1>Disha</h1>
             <p class="subtitle">Neural Dynamics Engine</p>
+            <nav class="header-nav">
+                <a href="index.html" class="nav-link active">Dynamics</a>
+                <a href="network.html" class="nav-link">Network</a>
+                <a href="docs.html" class="nav-link">Documentation</a>
+            </nav>
         </header>
 
         <main class="layout">
@@ -20,11 +25,11 @@
                     <div class="legend">
                         <div class="legend-item">
                             <span class="legend-color physics"></span>
-                            <span>Physics Ground Truth</span>
+                            <span>Physics</span>
                         </div>
                         <div class="legend-item">
                             <span class="legend-color neural"></span>
-                            <span>Neural Prediction</span>
+                            <span>Neural</span>
                         </div>
                     </div>
                 </div>
@@ -38,25 +43,33 @@
                     </div>
                     <div class="mode-toggle">
                         <label class="toggle-label">
-                            <input type="checkbox" id="modeToggle">
+                            <input type="checkbox" id="modeToggle" disabled>
                             <span class="toggle-slider"></span>
                         </label>
-                        <span class="toggle-text" id="modeText">Physics Mode</span>
+                        <span class="toggle-text" id="modeText">Physics</span>
                     </div>
                 </div>
 
                 <div class="control-group">
                     <label>
-                        <span class="control-label">Initial Velocity</span>
-                        <span class="control-value" id="velocityValue">25.0 m/s</span>
+                        <span class="control-label">Time</span>
+                        <span class="control-value" id="timeValue">1.0 s</span>
+                    </label>
+                    <input type="range" id="timeSlider" min="0" max="5" step="0.05" value="1">
+                </div>
+
+                <div class="control-group">
+                    <label>
+                        <span class="control-label">Velocity</span>
+                        <span class="control-value" id="velocityValue">25 m/s</span>
                     </label>
                     <input type="range" id="velocitySlider" min="10" max="50" step="0.5" value="25">
                 </div>
 
                 <div class="control-group">
                     <label>
-                        <span class="control-label">Launch Angle</span>
-                        <span class="control-value" id="angleValue">45.0°</span>
+                        <span class="control-label">Angle</span>
+                        <span class="control-value" id="angleValue">45°</span>
                     </label>
                     <input type="range" id="angleSlider" min="15" max="75" step="1" value="45">
                 </div>
@@ -64,23 +77,26 @@
                 <div class="control-group">
                     <label>
                         <span class="control-label">Gravity</span>
-                        <span class="control-value" id="gravityValue">9.81 m/s²</span>
+                        <span class="control-value" id="gravityValue">9.8 m/s²</span>
                     </label>
                     <input type="range" id="gravitySlider" min="5" max="15" step="0.1" value="9.81">
                 </div>
 
                 <div class="button-group">
-                    <button id="trainButton" class="btn btn-primary">Train Network</button>
+                    <button id="trainButton" class="btn btn-primary">Train New Model</button>
                     <button id="resetButton" class="btn btn-secondary">Reset</button>
                 </div>
 
-                <div class="training-section" id="trainingSection" style="display: none;">
+                <div class="training-section" id="trainingSection">
                     <div class="training-header">
                         <span>Training Progress</span>
                         <span id="trainingProgress">0%</span>
                     </div>
                     <div class="progress-bar">
                         <div class="progress-fill" id="progressFill"></div>
+                    </div>
+                    <div class="training-viz-wrapper">
+                        <canvas id="neuralVizCanvas"></canvas>
                     </div>
                     <canvas id="lossCanvas"></canvas>
                 </div>
@@ -91,12 +107,16 @@
                         <span class="info-value">4→32→16→2</span>
                     </div>
                     <div class="info-item">
-                        <span class="info-label">Training Samples</span>
+                        <span class="info-label">Samples</span>
                         <span class="info-value" id="sampleCount">0</span>
                     </div>
                     <div class="info-item">
-                        <span class="info-label">Final Loss</span>
+                        <span class="info-label">Loss</span>
                         <span class="info-value" id="finalLoss">—</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Epoch</span>
+                        <span class="info-value" id="epochCount">—</span>
                     </div>
                 </div>
             </section>

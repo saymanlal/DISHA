@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Network — Disha</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="network.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Disha</h1>
+            <p class="subtitle">Neural Dynamics Engine</p>
+            <nav class="header-nav">
+                <a href="index.html" class="nav-link">Dynamics</a>
+                <a href="network.html" class="nav-link active">Network</a>
+                <a href="docs.html" class="nav-link">Documentation</a>
+            </nav>
+        </header>
+
+        <main class="network-layout">
+            <section class="visualization-section">
+                <div class="viz-header">
+                    <h2>Neural Network Architecture</h2>
+                    <div class="viz-controls">
+                        <label class="viz-toggle">
+                            <input type="checkbox" id="showWeights" checked>
+                            <span>Weights</span>
+                        </label>
+                        <label class="viz-toggle">
+                            <input type="checkbox" id="animateFlow" checked>
+                            <span>Animate</span>
+                        </label>
+                    </div>
+                </div>
+                <canvas id="networkCanvas"></canvas>
+                <div class="weight-tooltip" id="weightTooltip"></div>
+                <div class="layer-legend">
+                    <div class="legend-layer">
+                        <div class="legend-box input"></div>
+                        <span>Input(4)</span>
+                    </div>
+                    <div class="legend-layer">
+                        <div class="legend-box hidden1"></div>
+                        <span>Hidden(32)</span>
+                    </div>
+                    <div class="legend-layer">
+                        <div class="legend-box hidden2"></div>
+                        <span>Hidden(16)</span>
+                    </div>
+                    <div class="legend-layer">
+                        <div class="legend-box output"></div>
+                        <span>Output(2)</span>
+                    </div>
+                </div>
+            </section>
+
+            <section class="control-section">
+                <div class="status-card">
+                    <div class="status-header">
+                        <span class="status-dot" id="netStatusDot"></span>
+                        <span class="status-text" id="netStatusText">Demo Mode</span>
+                    </div>
+                    <div class="model-selector" id="modelSelector" style="display:none;">
+                        <label class="selector-label">Select Model:</label>
+                        <select id="modelSelect" class="model-select"></select>
+                    </div>
+                    <button id="loadModelBtn" class="btn btn-primary">Load Trained Model</button>
+                    <button id="demoModeBtn" class="btn btn-secondary" style="display:none;">Demo Mode</button>
+                </div>
+
+                <div class="input-panel">
+                    <h3>Inputs</h3>
+                    <div class="input-group">
+                        <label>
+                            <span class="input-label">Time</span>
+                            <span class="input-value" id="timeValue">1.0 s</span>
+                        </label>
+                        <input type="range" id="timeSlider" min="0" max="5" step="0.05" value="1">
+                    </div>
+                    <div class="input-group">
+                        <label>
+                            <span class="input-label">Velocity</span>
+                            <span class="input-value" id="netVelocityValue">25 m/s</span>
+                        </label>
+                        <input type="range" id="netVelocitySlider" min="10" max="50" step="0.5" value="25">
+                    </div>
+                    <div class="input-group">
+                        <label>
+                            <span class="input-label">Angle</span>
+                            <span class="input-value" id="netAngleValue">45°</span>
+                        </label>
+                        <input type="range" id="netAngleSlider" min="15" max="75" step="1" value="45">
+                    </div>
+                    <div class="input-group">
+                        <label>
+                            <span class="input-label">Gravity</span>
+                            <span class="input-value" id="netGravityValue">9.8 m/s²</span>
+                        </label>
+                        <input type="range" id="netGravitySlider" min="5" max="15" step="0.1" value="9.81">
+                    </div>
+                </div>
+
+                <div class="output-panel">
+                    <h3>Predictions</h3>
+                    <div class="output-display">
+                        <div class="output-item">
+                            <span class="output-label">X Position</span>
+                            <span class="output-value" id="outputX">—</span>
+                        </div>
+                        <div class="output-item">
+                            <span class="output-label">Y Position</span>
+                            <span class="output-value" id="outputY">—</span>
+                        </div>
+                    </div>
+                    <div class="comparison-display" id="comparisonDisplay">
+                        <div class="comparison-item">
+                            <span class="comparison-label">Physics X:</span>
+                            <span class="comparison-value" id="physicsX">—</span>
+                        </div>
+                        <div class="comparison-item">
+                            <span class="comparison-label">Physics Y:</span>
+                            <span class="comparison-value" id="physicsY">—</span>
+                        </div>
+                        <div class="comparison-item">
+                            <span class="comparison-label">Error:</span>
+                            <span class="comparison-value error" id="errorValue">—</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="stats-panel">
+                    <h3>Network Stats</h3>
+                    <div class="stat-item">
+                        <span class="stat-label">Parameters</span>
+                        <span class="stat-value" id="totalParams">—</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Active Neurons</span>
+                        <span class="stat-value" id="activeNeurons">—</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Max Activation</span>
+                        <span class="stat-value" id="maxActivation">—</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Inference Time</span>
+                        <span class="stat-value" id="inferenceTime">—</span>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.11.0/dist/tf.min.js"></script>
+    <script src="network.js"></script>
+</body>
+</html>

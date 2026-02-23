@@ -1,241 +1,185 @@
-# Disha — Neural Dynamics Engine
+# Disha - Neural Dynamics Engine (Enhanced)
 
-A browser-based neural network that learns projectile motion dynamics from physics-generated training data and predicts trajectories without using motion equations.
+An interactive demonstration of how neural networks learn physics through projectile motion simulation.
 
-## Architecture
+## 🌟 New Features
 
-### Neural Network Design
+### Fixed Issues
+✅ **Toggle Switch Now Works**: Physics/Neural mode toggle is now fully functional
+✅ **Training Visualization**: Neural network visualization shows live during training
+✅ **Better User Experience**: Improved feedback and status indicators
 
-```
-Input Layer:  [time, velocity, angle, gravity]  (4 neurons)
-Hidden Layer: Dense(32, ReLU)
-Hidden Layer: Dense(16, ReLU)
-Output Layer: Dense(2, Linear)                  → [x, y]
-```
+### New Documentation System
+📚 **Comprehensive Documentation Page**
+- Complete explanation of how neural networks work
+- Technical and non-technical explanations
+- Interactive model management
+- Professional report generation
 
-**Total parameters:** ~1,200
+📄 **Report Generation**
+- **Technical Reports**: Professional documentation with equations, metrics, and analysis
+- **Simple Summaries**: Easy-to-understand explanations for everyone
+- **Combined Reports**: Both formats in one comprehensive document
+- Printable and downloadable as HTML files
 
-**Rationale:**
-- Two hidden layers provide sufficient capacity to approximate the nonlinear physics mapping
-- ReLU activation captures the parabolic trajectory shape
-- Linear output layer for continuous position prediction
-- Compact architecture ensures <5 second training on mobile devices
+## 🎯 What is Disha?
 
-### Training Regime
+Disha demonstrates how AI can learn physics without being explicitly programmed with equations. Instead of coding formulas, the neural network learns projectile motion patterns from 2,000 example trajectories.
 
-**Dataset Generation:**
-- 2000 samples from physics equations (projectile motion only for data generation)
-- Randomized parameters:
-  - Velocity: 10–50 m/s
-  - Angle: 15–75°
-  - Gravity: 5–15 m/s²
-  - Time: 0–5 seconds
-- Filters out negative y-values (below ground)
+## 🚀 Features
 
-**Normalization:**
-- Z-score normalization (zero mean, unit variance)
-- Applied to both inputs and outputs
-- Statistics stored for inference-time denormalization
+### 1. **Dynamics Page** (index.html)
+- Visual comparison of physics equations vs neural network predictions
+- Real-time trajectory animation with beautiful graphics
+- Live training with progress visualization
+- Interactive parameter controls (velocity, angle, gravity, time)
 
-**Optimizer:** Adam (lr=0.01)  
-**Loss:** Mean Squared Error  
-**Epochs:** 100  
-**Batch size:** 32  
-**Validation split:** 10%
+### 2. **Network Page** (network.html)
+- Visualize the neural network architecture
+- See real-time activations flowing through layers
+- Hover over connections to see weight values
+- Multi-model support with model selection
 
-### Why Neural Approximation Works
+### 3. **Documentation Page** (docs.html) - NEW!
+- **Overview**: What Disha does and why it matters
+- **How It Works**: Technical explanation of neural network training
+- **Simple Guide**: Non-technical explanation for everyone
+- **Trained Models**: View and manage all your trained models
+- **Export Reports**: Generate professional documentation
 
-1. **Smooth Manifold:** Projectile motion defines a smooth, continuous surface in 4D input space
-2. **Universal Approximation:** The network learns to approximate the analytical mapping (t, v₀, θ, g) → (x, y)
-3. **Generalization:** Training across parameter ranges enables interpolation within those bounds
-4. **Function Composition:** Two-layer nonlinearity captures the quadratic time dependency
-
-### Generalization Properties
-
-**Strong generalization within trained ranges:**
-- The network interpolates well for unseen combinations of (v, θ, g) if they fall within training bounds
-- Smooth physics → smooth learned function → stable predictions
-
-**Extrapolation fails predictably:**
-- Beyond training ranges (e.g., v > 50 m/s), predictions degrade
-- No physical constraints enforced → unphysical trajectories possible
-
-**Tested generalization:**
-- Validation loss remains low (MAE typically <0.5 m)
-- Visual accuracy confirms learned dynamics match physics ground truth
-
-## Modes
-
-### Physics Mode (Default)
-- Blue trajectory: ground truth from equations
-- Green dashed trajectory: neural network predictions
-- Red dotted line: prediction error at current time
-- Demonstrates learned approximation accuracy
-
-### Neural Mode Only (Toggle ON)
-- **Green solid trajectory:** neural network only
-- Physics equations disabled for prediction
-- Demonstrates pure learned dynamics
-- Warning shown if model untrained
-
-## Project Structure
-
-```
-disha-neural-dynamics/
-├── index.html          # UI structure
-├── styles.css          # Responsive styling
-├── app.js              # Neural network + physics engine
-├── package.json        # Dependencies
-└── README.md           # Documentation
-```
-
-## Installation
-
-### Local Development
+## 📦 Installation
 
 ```bash
-# Clone or download project
-cd disha-neural-dynamics
+# Clone or download the files
+cd disha-enhanced
 
-# Install dev server
+# Install dependencies (optional - only for dev server)
 npm install
 
-# Run locally
+# Run local server
 npm run dev
-
-# Open browser to http://localhost:3000
 ```
 
-### Deployment to Vercel (Free)
+Or simply open `index.html` in a modern web browser.
 
-**Option 1: CLI**
+## 🎓 How to Use
 
-```bash
-# Install Vercel CLI
-npm i -g vercel
+### Step 1: Train a Model
+1. Go to the **Dynamics** page
+2. Adjust parameters (velocity, angle, gravity) if desired
+3. Click **"Train New Model"**
+4. Watch the neural network learn in real-time
+5. After training completes, the toggle switch will activate
 
-# Deploy
-vercel
+### Step 2: Compare Physics vs Neural
+1. Toggle between "Physics" and "Neural" modes
+2. Observe how well the neural network learned
+3. Adjust parameters to test different scenarios
 
-# Follow prompts (defaults work)
-```
+### Step 3: Explore the Network
+1. Go to the **Network** page
+2. See the network architecture and activations
+3. Hover over connections to see weight values
+4. Load different trained models
 
-**Option 2: GitHub**
+### Step 4: Generate Documentation
+1. Go to the **Documentation** page
+2. Read about how everything works
+3. View your trained models
+4. Click **"Generate Technical Report"** for professional documentation
+5. Click **"Generate Simple Summary"** for easy-to-understand explanation
+6. Download reports as printable HTML files
 
-1. Push code to GitHub repository
-2. Visit [vercel.com](https://vercel.com)
-3. Click "Import Project"
-4. Select your repository
-5. Deploy with default settings
+## 🧠 Understanding the Neural Network
 
-**Option 3: Drag & Drop**
+### Architecture: 4 → 32 → 16 → 2
 
-1. Visit [vercel.com](https://vercel.com)
-2. Drag project folder into dashboard
-3. Deploy instantly
+**Input Layer (4 neurons)**
+- Time (t)
+- Velocity (v)
+- Angle (θ)
+- Gravity (g)
 
-**No build step required** — pure static HTML/CSS/JS.
+**Hidden Layers**
+- Layer 1: 32 neurons with ReLU activation
+- Layer 2: 16 neurons with ReLU activation
 
-## Usage
+**Output Layer (2 neurons)**
+- X position
+- Y position
 
-1. **Adjust parameters** with sliders (velocity, angle, gravity)
-2. **Train Network** — click to generate data and train (~3-5 seconds)
-3. **Watch visualization** — observe physics (blue) vs neural (green)
-4. **Toggle Neural Mode** — switch to pure neural predictions
-5. **Reset** — clear model and restart
+**Total: 722 trainable parameters**
 
-## Technical Constraints Met
+## 📊 What the Network Learns
 
-- ✅ Browser-only (no backend)
-- ✅ Free TensorFlow.js (CDN)
-- ✅ No model downloads
-- ✅ Small architecture (1.2k params)
-- ✅ Training <5 seconds
-- ✅ Smooth mobile performance
-- ✅ Fully responsive (mobile-first)
-- ✅ Clean production code
-- ✅ Deployable free on Vercel
+Through training on 2,000 examples, the network discovers:
+- Velocity affects range proportionally
+- 45° angle provides maximum range (for level ground)
+- Gravity creates quadratic downward curve
+- Horizontal and vertical motion are independent
 
-## Performance Optimizations
+## 🔧 Technical Details
 
-**TensorFlow.js:**
-- `tf.tidy()` for automatic tensor disposal
-- Explicit disposal of training tensors
-- Prevents memory leaks during repeated training
+- **Framework**: TensorFlow.js 4.11.0
+- **Optimizer**: Adam (learning rate: 0.01)
+- **Loss Function**: Mean Squared Error (MSE)
+- **Training**: 100 epochs, batch size 32, 10% validation split
+- **Normalization**: Z-score normalization on inputs and outputs
+- **Storage**: Browser LocalStorage for model persistence
 
-**Canvas Rendering:**
-- `requestAnimationFrame` for smooth 60fps
-- Device pixel ratio scaling for sharp visuals
-- Efficient redraw only when needed
+## 📱 Browser Compatibility
 
-**Responsive Design:**
-- Mobile-first CSS (flexbox layout)
-- Breakpoints at 768px (tablet) and 1024px (desktop)
-- Touch-friendly controls (18px slider thumbs)
+- Chrome/Edge (recommended)
+- Firefox
+- Safari
+- Modern mobile browsers
 
-## Limitations
+## 🎨 Key Features Explained
 
-1. **Trained range dependency:** Poor extrapolation beyond trained parameter ranges
-2. **No physics constraints:** Can produce unphysical trajectories for extreme inputs
-3. **Deterministic only:** No stochasticity or uncertainty quantification
-4. **2D motion only:** No 3D trajectories or rotation
-5. **Vacuum assumption:** No drag, wind, or atmospheric effects
+### Live Training Visualization
+Watch neurons activate and connections strengthen as the network learns. The visualization shows:
+- Real-time neuron activations (brighter = more active)
+- Weight connections between layers
+- Training progress and loss reduction
 
-## Extensions
+### Professional Reports
+Generate publication-ready documentation:
+- **Technical**: Equations, metrics, architecture details, performance analysis
+- **Simple**: Analogies, plain language, visual explanations
+- **Printable**: Clean HTML format ready for printing or PDF conversion
 
-### Add Air Resistance
-```javascript
-// Modify physics equations:
-const drag = 0.5 * airDensity * dragCoeff * area * velocity^2
-// Retrain with drag-augmented dataset
-```
+### Model Management
+- Train multiple models with different configurations
+- Compare performance across models
+- Export individual model reports
+- Persistent storage across sessions
 
-### Add Wind Effects
-```javascript
-// Include wind velocity as additional input
-input: [t, v0, angle, g, windX, windY]
-// Expand training data generation
-```
+## 🎯 Educational Value
 
-### Noise Injection (Robustness)
-```javascript
-// Add Gaussian noise to training inputs
-const noisyInput = input + tf.randomNormal(input.shape, 0, 0.1)
-// Improves generalization and uncertainty
-```
+Perfect for:
+- Learning how neural networks work
+- Understanding backpropagation and training
+- Comparing AI predictions with classical physics
+- Teaching machine learning concepts
+- Demonstrating AI capabilities
 
-### Uncertainty Estimation
-```javascript
-// Replace final layer with Gaussian output
-output: [μx, μy, σx, σy]
-// Use negative log-likelihood loss
-```
+## 🚀 Future Enhancements
 
-### Generalization Testing
-```javascript
-// Split dataset by parameter ranges
-// Train on subset, test on held-out ranges
-// Quantify interpolation vs extrapolation performance
-```
+Potential additions:
+- Air resistance modeling
+- 3D trajectories
+- Multiple projectiles
+- Wind effects
+- Comparison with other ML algorithms
 
-## Browser Compatibility
+## 📄 License
 
-- Chrome/Edge: Full support
-- Firefox: Full support
-- Safari: Full support (iOS 14+)
-- Mobile browsers: Optimized for touch
+Open source for educational purposes.
 
-## Dependencies
+## 🤝 Contributing
 
-- **TensorFlow.js 4.11.0** (via CDN)
-- No other runtime dependencies
-
-## License
-
-Open source. Use freely.
+Contributions welcome! This project serves as an educational tool for understanding neural networks and physics simulation.
 
 ---
 
-**Built with:** Vanilla JavaScript, TensorFlow.js, HTML5 Canvas  
-**Deployment:** Static hosting (Vercel, Netlify, GitHub Pages)  
-**Performance:** <100KB total, <5s training, 60fps rendering
+**Made with ❤️ for AI education and physics visualization**
