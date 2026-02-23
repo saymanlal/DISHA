@@ -1,185 +1,236 @@
-# Disha - Neural Dynamics Engine (Enhanced)
+# DISHA ⚙️🧠
 
-An interactive demonstration of how neural networks learn physics through projectile motion simulation.
+## Neural Dynamics Engine
 
-## 🌟 New Features
+An interactive web application that demonstrates how a neural network can learn classical projectile motion purely from data — without being explicitly programmed with physics equations.
 
-### Fixed Issues
-✅ **Toggle Switch Now Works**: Physics/Neural mode toggle is now fully functional
-✅ **Training Visualization**: Neural network visualization shows live during training
-✅ **Better User Experience**: Improved feedback and status indicators
-
-### New Documentation System
-📚 **Comprehensive Documentation Page**
-- Complete explanation of how neural networks work
-- Technical and non-technical explanations
-- Interactive model management
-- Professional report generation
-
-📄 **Report Generation**
-- **Technical Reports**: Professional documentation with equations, metrics, and analysis
-- **Simple Summaries**: Easy-to-understand explanations for everyone
-- **Combined Reports**: Both formats in one comprehensive document
-- Printable and downloadable as HTML files
-
-## 🎯 What is Disha?
-
-Disha demonstrates how AI can learn physics without being explicitly programmed with equations. Instead of coding formulas, the neural network learns projectile motion patterns from 2,000 example trajectories.
-
-## 🚀 Features
-
-### 1. **Dynamics Page** (index.html)
-- Visual comparison of physics equations vs neural network predictions
-- Real-time trajectory animation with beautiful graphics
-- Live training with progress visualization
-- Interactive parameter controls (velocity, angle, gravity, time)
-
-### 2. **Network Page** (network.html)
-- Visualize the neural network architecture
-- See real-time activations flowing through layers
-- Hover over connections to see weight values
-- Multi-model support with model selection
-
-### 3. **Documentation Page** (docs.html) - NEW!
-- **Overview**: What Disha does and why it matters
-- **How It Works**: Technical explanation of neural network training
-- **Simple Guide**: Non-technical explanation for everyone
-- **Trained Models**: View and manage all your trained models
-- **Export Reports**: Generate professional documentation
-
-## 📦 Installation
-
-```bash
-# Clone or download the files
-cd disha-enhanced
-
-# Install dependencies (optional - only for dev server)
-npm install
-
-# Run local server
-npm run dev
-```
-
-Or simply open `index.html` in a modern web browser.
-
-## 🎓 How to Use
-
-### Step 1: Train a Model
-1. Go to the **Dynamics** page
-2. Adjust parameters (velocity, angle, gravity) if desired
-3. Click **"Train New Model"**
-4. Watch the neural network learn in real-time
-5. After training completes, the toggle switch will activate
-
-### Step 2: Compare Physics vs Neural
-1. Toggle between "Physics" and "Neural" modes
-2. Observe how well the neural network learned
-3. Adjust parameters to test different scenarios
-
-### Step 3: Explore the Network
-1. Go to the **Network** page
-2. See the network architecture and activations
-3. Hover over connections to see weight values
-4. Load different trained models
-
-### Step 4: Generate Documentation
-1. Go to the **Documentation** page
-2. Read about how everything works
-3. View your trained models
-4. Click **"Generate Technical Report"** for professional documentation
-5. Click **"Generate Simple Summary"** for easy-to-understand explanation
-6. Download reports as printable HTML files
-
-## 🧠 Understanding the Neural Network
-
-### Architecture: 4 → 32 → 16 → 2
-
-**Input Layer (4 neurons)**
-- Time (t)
-- Velocity (v)
-- Angle (θ)
-- Gravity (g)
-
-**Hidden Layers**
-- Layer 1: 32 neurons with ReLU activation
-- Layer 2: 16 neurons with ReLU activation
-
-**Output Layer (2 neurons)**
-- X position
-- Y position
-
-**Total: 722 trainable parameters**
-
-## 📊 What the Network Learns
-
-Through training on 2,000 examples, the network discovers:
-- Velocity affects range proportionally
-- 45° angle provides maximum range (for level ground)
-- Gravity creates quadratic downward curve
-- Horizontal and vertical motion are independent
-
-## 🔧 Technical Details
-
-- **Framework**: TensorFlow.js 4.11.0
-- **Optimizer**: Adam (learning rate: 0.01)
-- **Loss Function**: Mean Squared Error (MSE)
-- **Training**: 100 epochs, batch size 32, 10% validation split
-- **Normalization**: Z-score normalization on inputs and outputs
-- **Storage**: Browser LocalStorage for model persistence
-
-## 📱 Browser Compatibility
-
-- Chrome/Edge (recommended)
-- Firefox
-- Safari
-- Modern mobile browsers
-
-## 🎨 Key Features Explained
-
-### Live Training Visualization
-Watch neurons activate and connections strengthen as the network learns. The visualization shows:
-- Real-time neuron activations (brighter = more active)
-- Weight connections between layers
-- Training progress and loss reduction
-
-### Professional Reports
-Generate publication-ready documentation:
-- **Technical**: Equations, metrics, architecture details, performance analysis
-- **Simple**: Analogies, plain language, visual explanations
-- **Printable**: Clean HTML format ready for printing or PDF conversion
-
-### Model Management
-- Train multiple models with different configurations
-- Compare performance across models
-- Export individual model reports
-- Persistent storage across sessions
-
-## 🎯 Educational Value
-
-Perfect for:
-- Learning how neural networks work
-- Understanding backpropagation and training
-- Comparing AI predictions with classical physics
-- Teaching machine learning concepts
-- Demonstrating AI capabilities
-
-## 🚀 Future Enhancements
-
-Potential additions:
-- Air resistance modeling
-- 3D trajectories
-- Multiple projectiles
-- Wind effects
-- Comparison with other ML algorithms
-
-## 📄 License
-
-Open source for educational purposes.
-
-## 🤝 Contributing
-
-Contributions welcome! This project serves as an educational tool for understanding neural networks and physics simulation.
+DISHA bridges analytical physics and machine learning by allowing real-time comparison between equation-based motion and learned neural predictions.
 
 ---
 
-**Made with ❤️ for AI education and physics visualization**
+## Overview
+
+DISHA is a browser-based simulation built with vanilla JavaScript and TensorFlow.js.
+
+Instead of hardcoding motion equations into the model, the neural network is trained on generated trajectory data and learns the underlying dynamics through backpropagation.
+
+This project is designed for:
+
+* Machine learning education
+* Physics visualization
+* Neural network interpretability
+* AI vs analytical model comparison
+* Technical demonstration and portfolio showcase
+
+---
+
+## Core Capabilities
+
+### 1. Dynamics Simulation (`index.html`)
+
+* Real-time projectile motion animation
+* Adjustable velocity, angle, gravity, and time
+* Live neural network training (100 epochs)
+* Side-by-side Physics Mode vs Neural Mode
+* Loss tracking and validation metrics
+
+You can directly observe how closely the neural model approximates the analytical solution.
+
+---
+
+### 2. Network Visualization (`network.html`)
+
+* Full architecture rendering
+* Real-time neuron activation flow
+* Interactive weight inspection
+* Multi-model loading support
+* Layer-by-layer activation behavior
+
+This is not a static diagram. It reflects actual forward-pass values during inference.
+
+---
+
+### 3. Documentation & Model Reports (`docs.html`)
+
+A built-in documentation and reporting engine that includes:
+
+* Technical explanation of the training pipeline
+* Non-technical explanation for broader audiences
+* Model performance summary
+* Automated HTML report generation
+* Printable technical documentation
+* Persistent trained model listing
+
+Reports can be exported for submission, publishing, or presentation.
+
+---
+
+## Architecture
+
+Neural Network Structure:
+
+```
+Input (4) → Dense (32, ReLU) → Dense (16, ReLU) → Output (2)
+```
+
+Inputs:
+
+* Time (t)
+* Initial Velocity (v)
+* Launch Angle (θ)
+* Gravity (g)
+
+Outputs:
+
+* X Position
+* Y Position
+
+Total Trainable Parameters: 722
+
+Training Configuration:
+
+* Optimizer: Adam
+* Learning Rate: 0.01
+* Loss Function: Mean Squared Error
+* Epochs: 100
+* Batch Size: 32
+* Validation Split: 10%
+* Data Size: 2000 generated trajectories
+* Normalization: Z-score standardization
+
+Framework:
+
+* TensorFlow.js 4.x
+
+Model persistence:
+
+* Browser LocalStorage
+
+---
+
+## What the Model Actually Learns
+
+Through data exposure, the network internally approximates:
+
+* Quadratic vertical displacement
+* Linear horizontal motion
+* Gravity’s downward acceleration
+* Optimal launch angle behavior
+
+No physics equations are embedded in the neural path.
+
+The model infers structure from pattern repetition.
+
+---
+
+## Installation
+
+### Option 1 — Quick Start
+
+Open `index.html` directly in a modern browser.
+
+### Option 2 — Development Mode
+
+```bash
+npm install
+npm run dev
+```
+
+---
+
+## Project Structure
+
+```
+.
+├── index.html          # Main simulation (Dynamics)
+├── network.html        # Network visualization
+├── docs.html           # Documentation and report engine
+├── app.js              # Core training and inference logic
+├── network.js          # Network rendering logic
+├── docs.js             # Report generation logic
+├── styles.css
+├── network.css
+├── docs.css
+├── TECHNICAL.md
+├── DEPLOYMENT.md
+├── NETWORK_GUIDE.md
+├── vercel.json
+└── LICENSE
+```
+
+---
+
+## Educational Purpose
+
+This project is intentionally transparent.
+
+You can:
+
+* Train the model live
+* Inspect architecture behavior
+* Compare numerical outputs
+* Export structured reports
+* Demonstrate learning vs programmed physics
+
+It’s suitable for:
+
+* ML workshops
+* Physics lectures
+* Hackathon demos
+* Portfolio demonstration
+* AI explainability discussions
+
+---
+
+## Deployment
+
+Configured for deployment via Vercel (`vercel.json` included).
+
+Static deployment compatible with:
+
+* Vercel
+* Netlify
+* GitHub Pages
+* Any static hosting provider
+
+---
+
+## Limitations
+
+Be realistic:
+
+* No air resistance
+* No wind modeling
+* 2D motion only
+* Limited dataset size
+* Not optimized for production inference
+
+This is a controlled educational engine, not a scientific simulator.
+
+---
+
+## Future Improvements
+
+Potential extensions:
+
+* Air resistance modeling
+* 3D trajectory space
+* Variable mass
+* Wind vector input
+* Model comparison (MLP vs RNN vs Physics-Informed NN)
+* Downloadable PDF reports
+* Backend model storage
+
+---
+
+## License
+
+Open-source under the included LICENSE file.
+
+---
+
+## Author
+
+[Sayman Lal](https://github.com/saymanlal)
+
+Built with ❤️ as a demonstration of neural systems learning structured physical behavior through supervised training.
