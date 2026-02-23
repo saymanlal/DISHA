@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Disha — Neural Dynamics Engine</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Disha</h1>
+            <p class="subtitle">Neural Dynamics Engine</p>
+        </header>
+
+        <main class="layout">
+            <section class="canvas-section">
+                <canvas id="trajectoryCanvas"></canvas>
+                <div class="canvas-info">
+                    <div class="legend">
+                        <div class="legend-item">
+                            <span class="legend-color physics"></span>
+                            <span>Physics Ground Truth</span>
+                        </div>
+                        <div class="legend-item">
+                            <span class="legend-color neural"></span>
+                            <span>Neural Prediction</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="controls-section">
+                <div class="status-bar">
+                    <div class="status-indicator">
+                        <span class="status-dot" id="statusDot"></span>
+                        <span class="status-text" id="statusText">Untrained</span>
+                    </div>
+                    <div class="mode-toggle">
+                        <label class="toggle-label">
+                            <input type="checkbox" id="modeToggle">
+                            <span class="toggle-slider"></span>
+                        </label>
+                        <span class="toggle-text" id="modeText">Physics Mode</span>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label>
+                        <span class="control-label">Initial Velocity</span>
+                        <span class="control-value" id="velocityValue">25.0 m/s</span>
+                    </label>
+                    <input type="range" id="velocitySlider" min="10" max="50" step="0.5" value="25">
+                </div>
+
+                <div class="control-group">
+                    <label>
+                        <span class="control-label">Launch Angle</span>
+                        <span class="control-value" id="angleValue">45.0°</span>
+                    </label>
+                    <input type="range" id="angleSlider" min="15" max="75" step="1" value="45">
+                </div>
+
+                <div class="control-group">
+                    <label>
+                        <span class="control-label">Gravity</span>
+                        <span class="control-value" id="gravityValue">9.81 m/s²</span>
+                    </label>
+                    <input type="range" id="gravitySlider" min="5" max="15" step="0.1" value="9.81">
+                </div>
+
+                <div class="button-group">
+                    <button id="trainButton" class="btn btn-primary">Train Network</button>
+                    <button id="resetButton" class="btn btn-secondary">Reset</button>
+                </div>
+
+                <div class="training-section" id="trainingSection" style="display: none;">
+                    <div class="training-header">
+                        <span>Training Progress</span>
+                        <span id="trainingProgress">0%</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="progressFill"></div>
+                    </div>
+                    <canvas id="lossCanvas"></canvas>
+                </div>
+
+                <div class="info-panel">
+                    <div class="info-item">
+                        <span class="info-label">Architecture</span>
+                        <span class="info-value">4→32→16→2</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Training Samples</span>
+                        <span class="info-value" id="sampleCount">0</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Final Loss</span>
+                        <span class="info-value" id="finalLoss">—</span>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.11.0/dist/tf.min.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
